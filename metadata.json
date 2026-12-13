@@ -1,0 +1,6 @@
+{
+  "name": "Tesla Highway Run",
+  "description": "Mini-jeu arcade sur le thème de Tesla optimisé pour l'écran tactile du navigateur embarqué.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
