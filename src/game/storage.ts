@@ -47,7 +47,7 @@ export function saveRunRecord(score: number, distanceKm: number, maxCombo: numbe
 export function loadSelectedVehicle(): VehicleId {
   try {
     const val = localStorage.getItem(VEHICLE_KEY);
-    if (val === 'model-3' || val === 'model-s' || val === 'cybertruck') {
+    if (val === 'model-y' || val === 'model-3' || val === 'model-s' || val === 'cybertruck') {
       return val;
     }
   } catch {

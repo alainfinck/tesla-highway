@@ -2,7 +2,7 @@ export type GameState = 'TITLE_MENU' | 'PLAYING' | 'PAUSED' | 'GAME_OVER';
 
 export type ViewMode = '3d' | '2d';
 
-export type VehicleId = 'model-3' | 'model-s' | 'cybertruck';
+export type VehicleId = 'model-y' | 'model-3' | 'model-s' | 'cybertruck';
 
 export interface VehicleSpec {
   id: VehicleId;

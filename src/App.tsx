@@ -125,9 +125,28 @@ export default function App() {
     [records.bestScore]
   );
 
+  useEffect(() => {
+    const pause = () => {
+      externalControlsRef.current = { steerDir: 0, boost: false };
+      setGameState(state => state === 'PLAYING' ? 'PAUSED' : state);
+    };
+    const checkVisibility = () => { if (document.hidden) pause(); };
+    window.addEventListener('blur', pause);
+    document.addEventListener('visibilitychange', checkVisibility);
+    return () => {
+      window.removeEventListener('blur', pause);
+      document.removeEventListener('visibilitychange', checkVisibility);
+    };
+  }, []);
+
+  const milestones = [1, 3, 5];
+  const medals = milestones.filter(km => hud.distanceKm >= km).length;
+  const target = milestones[medals];
+
   // Pause & quick-start keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || (e.code === 'Enter' && e.target instanceof HTMLButtonElement)) return;
       if (e.code === 'Escape' || e.code === 'KeyP') {
         if (gameState === 'PLAYING') {
           externalControlsRef.current = { steerDir: 0, boost: false };
@@ -263,6 +282,12 @@ export default function App() {
               <div className="text-right sm:text-center">
                 <div className="text-[11px] text-slate-400 hidden sm:block">
                   {hud.sectorName}
+                  <div className="text-xs text-cyan-300">
+                    {target ? `Défi ${target} km · ${Math.ceil((target - hud.distanceKm) * 1000)} m restants` : '★ Or · 5 km atteints'}
+                    <div className="mt-1 h-1 rounded bg-white/10">
+                      <div className="h-full rounded bg-cyan-300" style={{ width: target ? (100 * hud.distanceKm / target) + '%' : '100%' }} />
+                    </div>
+                  </div>
                 </div>
                 <div className="flex items-baseline gap-2.5 font-mono-tabular">
                   <span className="text-lg sm:text-xl font-bold text-white">
@@ -444,8 +469,8 @@ export default function App() {
 
       {/* TITLE MENU */}
       {gameState === 'TITLE_MENU' && (
-        <main className="fixed inset-0 z-30 bg-[#090B10]/78 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
-          <div className="w-full max-w-5xl bg-[#11151F]/95 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <main className="fixed inset-0 z-30 bg-[#090B10]/78 backdrop-blur-sm flex items-start justify-center p-2 overflow-y-auto touch-pan-y">
+          <div className="my-auto w-full max-w-5xl bg-[#11151F]/95 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl">
             {/* Header Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
               <div>
@@ -498,9 +523,9 @@ export default function App() {
             {/* Vehicle Selection Grid */}
             <div className="py-6">
               <h2 className="text-sm font-medium text-slate-300 mb-3">
-                Sélectionnez votre véhicule
+                Choisissez votre Tesla · Médailles à 1, 3 et 5 km
               </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 grid-cols-2 md:grid-cols-4 gap-3">
                 {VEHICLES.map((v) => {
                   const active = v.id === selectedVehicleId;
                   return (
@@ -508,13 +533,13 @@ export default function App() {
                       key={v.id}
                       type="button"
                       onClick={() => handleSelectVehicle(v.id)}
-                      className={`text-left rounded-xl p-4 border transition-colors flex flex-col justify-between gap-4 ${
+                      className={`min-w-0 text-left rounded-xl p-2 lg:p-4 border transition-colors flex flex-col justify-between gap-4 ${
                         active
                           ? 'bg-[#192030] border-[#3E6AE1] ring-1 ring-[#3E6AE1]/60'
                           : 'bg-[#141923] border-white/10 hover:border-white/25'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-wrap items-start justify-between gap-1">
                         <div>
                           <div className="font-display text-xl font-bold text-white">
                             {v.name}
@@ -530,12 +555,12 @@ export default function App() {
                         {v.description}
                       </p>
 
-                      <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono-tabular text-slate-300">
+                      <div className="pt-3 border-t border-white/10 flex flex-wrap gap-1 items-center justify-between text-xs font-mono-tabular text-slate-300">
                         <span>Max {v.boostSpeedKmh} km/h</span>
                         <span>·</span>
                         <span>{v.maxArmor} boucliers</span>
                         <span>·</span>
-                        <span>{v.id === 'model-3' ? 'Éco +' : v.id === 'model-s' ? 'Plaid' : 'Aimant +'}</span>
+                        <span>{v.id === 'model-y' ? 'Endurance' : v.id === 'model-3' ? 'Éco +' : v.id === 'model-s' ? 'Plaid' : 'Aimant +'}</span>
                       </div>
                     </button>
                   );
@@ -569,8 +594,8 @@ export default function App() {
 
       {/* PAUSE OVERLAY */}
       {gameState === 'PAUSED' && (
-        <div className="fixed inset-0 z-30 bg-[#090B10]/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#11151F] border border-white/10 rounded-2xl p-6 sm:p-8 text-center space-y-6">
+        <div className="fixed inset-0 z-30 bg-[#090B10]/75 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto touch-pan-y">
+          <div className="my-auto w-full max-w-md bg-[#11151F] border border-white/10 rounded-2xl p-6 sm:p-8 text-center space-y-6">
             <div>
               <h2 className="font-display text-2xl font-bold text-white">Jeu en pause</h2>
               <p className="text-sm text-slate-400 mt-1">
@@ -609,8 +634,8 @@ export default function App() {
 
       {/* GAME OVER SUMMARY */}
       {gameState === 'GAME_OVER' && (
-        <div className="fixed inset-0 z-30 bg-[#090B10]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#11151F] border border-white/10 rounded-2xl p-6 sm:p-8 space-y-6">
+        <div className="fixed inset-0 z-30 bg-[#090B10]/80 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto touch-pan-y">
+          <div className="my-auto w-full max-w-lg bg-[#11151F] border border-white/10 rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
@@ -629,7 +654,10 @@ export default function App() {
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-4 py-4 border-y border-white/10 font-mono-tabular">
+            <p className="text-cyan-300 font-semibold">
+                {['Objectif · 1 km', '★ Bronze · 1 km', '★★ Argent · 3 km', '★★★ Or · 5 km'][medals]} · Combo max ×{hud.combo}
+              </p>
+              <div className="grid grid-cols-3 gap-4 py-4 border-y border-white/10 font-mono-tabular">
               <div>
                 <div className="text-xs text-slate-400 font-sans">Score final</div>
                 <div className="text-xl sm:text-2xl font-bold text-white mt-1">

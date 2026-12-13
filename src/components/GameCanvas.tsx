@@ -187,6 +187,11 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
   const vehicleRef = useRef<VehicleSpec>(vehicle);
 
   gameStateRef.current = gameState;
+  useEffect(() => {
+    if (gameState !== 'PLAYING') {
+      keyInputRef.current = { left: false, right: false, boost: false };
+    }
+  }, [gameState]);
   viewModeRef.current = viewMode;
   vehicleRef.current = vehicle;
 
@@ -216,6 +221,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (gameStateRef.current !== 'PLAYING') return;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'KeyQ') {
         keyInputRef.current.left = true;
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
